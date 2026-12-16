@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-13T10:05:44.805Z",
+  "updatedAt": "2026-12-16T14:47:29.360Z",
   "config": {
     "restaurantName": "Shri Siddhi Vinayak Khana Khajana",
     "tagLine": "Pure Veg • Homestyle Meals & Falahari Specials",
@@ -12,7 +12,7 @@
     "pickupEnabled": true,
     "packagingFee": 0,
     "deliveryFee": 20,
-    "freeDeliveryAbove": 50,
+    "freeDeliveryAbove": 100,
     "discountEnabled": false,
     "discountType": "percent",
     "discountValue": 10,
