@@ -52,6 +52,18 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
 
+    /* Flipkart / PhonePe style sleek banner deck */
+    .fintech-ad-shell {
+      box-shadow: 0 10px 26px -12px rgba(15, 23, 42, 0.16), 0 2px 6px -1px rgba(15, 23, 42, 0.06);
+    }
+
+    .fintech-ad-pill {
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -647,17 +659,20 @@
     function syncAdSlideUI() {
       const currentAd = AD_SLIDES[adSlideIndex] || "ad1.jpg";
       const imgEl = document.getElementById("footerAdSlideImg");
-      const fallbackEl = document.getElementById("footerAdFallback");
+      const counterEl = document.getElementById("footerAdCounter");
       if (imgEl) {
         imgEl.style.display = "";
         imgEl.src = currentAd;
       }
-      if (fallbackEl) {
-        fallbackEl.classList.add("hidden");
+      if (counterEl) {
+        counterEl.textContent = `${adSlideIndex + 1} / ${AD_SLIDES.length}`;
       }
       document.querySelectorAll("[data-ad-dot]").forEach((dot, idx) => {
-        dot.classList.toggle("bg-green-700", idx === adSlideIndex);
-        dot.classList.toggle("bg-green-200", idx !== adSlideIndex);
+        const active = idx === adSlideIndex;
+        dot.classList.toggle("w-5", active);
+        dot.classList.toggle("w-2", !active);
+        dot.classList.toggle("bg-green-600", active);
+        dot.classList.toggle("bg-slate-300", !active);
       });
     }
 
@@ -1271,28 +1286,53 @@
     function renderFooter() {
       const currentAd = AD_SLIDES[adSlideIndex] || "ad1.jpg";
       return `
-        <footer class="mt-8 bg-white border-t border-slate-200">
-          <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-4">
-            <div class="bg-lime-50/70 border border-lime-200 rounded-2xl p-2.5 text-center space-y-2">
-              <div class="relative overflow-hidden rounded-xl bg-white border border-lime-200/80">
+        <footer class="mt-8 bg-white border-t border-slate-200/80">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-4">
+            <div class="fintech-ad-shell relative overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-100">
+              <div class="relative w-full h-28 sm:h-36 md:h-40 overflow-hidden bg-slate-100">
                 <img
                   id="footerAdSlideImg"
                   src="${currentAd}"
-                  alt="Promotional banner"
+                  alt="Featured offer"
                   onerror="this.style.display='none';"
-                  class="w-full h-24 sm:h-32 md:h-36 object-cover object-center mx-auto"
+                  class="w-full h-full object-cover object-center transition-opacity duration-300"
                 />
+                <button
+                  type="button"
+                  onclick="prevAdSlide()"
+                  aria-label="Previous banner"
+                  class="hidden sm:flex items-center justify-center w-8 h-8 rounded-full fintech-ad-pill text-white hover:bg-slate-900/75 transition cursor-pointer absolute left-3 top-1/2 -translate-y-1/2"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  onclick="nextAdSlide()"
+                  aria-label="Next banner"
+                  class="hidden sm:flex items-center justify-center w-8 h-8 rounded-full fintech-ad-pill text-white hover:bg-slate-900/75 transition cursor-pointer absolute right-3 top-1/2 -translate-y-1/2"
+                >
+                  ›
+                </button>
+                <span
+                  id="footerAdCounter"
+                  class="fintech-ad-pill text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full absolute top-2.5 right-2.5"
+                >
+                  ${adSlideIndex + 1} / ${AD_SLIDES.length}
+                </span>
               </div>
-              <div class="flex items-center justify-center gap-1.5 pt-0.5">
-                ${AD_SLIDES.map((_, idx) => `
-                  <button
-                    type="button"
-                    data-ad-dot
-                    onclick="setAdSlide(${idx})"
-                    aria-label="Ad slide ${idx + 1}"
-                    class="w-2 h-2 rounded-full transition cursor-pointer ${idx === adSlideIndex ? "bg-green-700" : "bg-green-200"}"
-                  ></button>
-                `).join("")}
+              <div class="bg-white px-3 py-2 flex items-center justify-center gap-2 border-t border-slate-100">
+                ${AD_SLIDES.map((_, idx) => {
+                  const active = idx === adSlideIndex;
+                  return `
+                    <button
+                      type="button"
+                      data-ad-dot
+                      onclick="setAdSlide(${idx})"
+                      aria-label="Banner ${idx + 1}"
+                      class="h-2 rounded-full transition-all cursor-pointer ${active ? "w-5 bg-green-600" : "w-2 bg-slate-300 hover:bg-slate-400"}"
+                    ></button>
+                  `;
+                }).join("")}
               </div>
             </div>
             <div class="text-center text-xs font-bold tracking-wide text-slate-800">
@@ -1383,6 +1423,14 @@
     window.clearOrderLog = () => { state.orders = []; saveOrders(); render(); };
     window.setAdSlide = (idx) => {
       adSlideIndex = idx % AD_SLIDES.length;
+      syncAdSlideUI();
+    };
+    window.prevAdSlide = () => {
+      adSlideIndex = (adSlideIndex - 1 + AD_SLIDES.length) % AD_SLIDES.length;
+      syncAdSlideUI();
+    };
+    window.nextAdSlide = () => {
+      adSlideIndex = (adSlideIndex + 1) % AD_SLIDES.length;
       syncAdSlideUI();
     };
 
