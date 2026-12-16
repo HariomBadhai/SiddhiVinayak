@@ -138,9 +138,6 @@
       ghSync: "svk_wa_gh_sync_v1"
     };
 
-    const AD_SLIDES = ["ad1.jpg", "ad2.jpg", "ad3.jpg"];
-    let adSlideIndex = 0;
-
     // =========================================================================
     // 2. SHA-256 AUTH HELPERS (NO PLAIN-TEXT PASSWORD LITERAL OR UI HINT)
     // =========================================================================
@@ -655,31 +652,6 @@
       saveOrders();
       render();
     }
-
-    function syncAdSlideUI() {
-      const currentAd = AD_SLIDES[adSlideIndex] || "ad1.jpg";
-      const imgEl = document.getElementById("footerAdSlideImg");
-      const counterEl = document.getElementById("footerAdCounter");
-      if (imgEl) {
-        imgEl.style.display = "";
-        imgEl.src = currentAd;
-      }
-      if (counterEl) {
-        counterEl.textContent = `${adSlideIndex + 1} / ${AD_SLIDES.length}`;
-      }
-      document.querySelectorAll("[data-ad-dot]").forEach((dot, idx) => {
-        const active = idx === adSlideIndex;
-        dot.classList.toggle("w-5", active);
-        dot.classList.toggle("w-2", !active);
-        dot.classList.toggle("bg-green-600", active);
-        dot.classList.toggle("bg-slate-300", !active);
-      });
-    }
-
-    setInterval(() => {
-      adSlideIndex = (adSlideIndex + 1) % AD_SLIDES.length;
-      syncAdSlideUI();
-    }, 4000);
 
     // =========================================================================
     // 5. RENDERING (WHITE PAGE BACKGROUND + GLASSY PARROT-GREEN HEADERS/BOXES)
@@ -1284,59 +1256,11 @@
     }
 
     function renderFooter() {
-      const currentAd = AD_SLIDES[adSlideIndex] || "ad1.jpg";
       return `
         <footer class="mt-8 bg-white border-t border-slate-200/80">
-          <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-4">
-            <div class="fintech-ad-shell relative overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-100">
-              <div class="relative w-full overflow-hidden bg-slate-100">
-                <img
-  id="footerAdSlideImg"
-  src="${currentAd}"
-  alt="Featured offer"
-  onerror="this.style.display='none';"
-  class="w-full h-auto max-h-48 sm:max-h-56 object-contain mx-auto transition-opacity duration-300"
-/>
-                <button
-                  type="button"
-                  onclick="prevAdSlide()"
-                  aria-label="Previous banner"
-                  class="hidden sm:flex items-center justify-center w-8 h-8 rounded-full fintech-ad-pill text-white hover:bg-slate-900/75 transition cursor-pointer absolute left-3 top-1/2 -translate-y-1/2"
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  onclick="nextAdSlide()"
-                  aria-label="Next banner"
-                  class="hidden sm:flex items-center justify-center w-8 h-8 rounded-full fintech-ad-pill text-white hover:bg-slate-900/75 transition cursor-pointer absolute right-3 top-1/2 -translate-y-1/2"
-                >
-                  ›
-                </button>
-                <span
-                  id="footerAdCounter"
-                  class="fintech-ad-pill text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full absolute top-2.5 right-2.5"
-                >
-                  ${adSlideIndex + 1} / ${AD_SLIDES.length}
-                </span>
-              </div>
-              <div class="bg-white px-3 py-2 flex items-center justify-center gap-2 border-t border-slate-100">
-                ${AD_SLIDES.map((_, idx) => {
-                  const active = idx === adSlideIndex;
-                  return `
-                    <button
-                      type="button"
-                      data-ad-dot
-                      onclick="setAdSlide(${idx})"
-                      aria-label="Banner ${idx + 1}"
-                      class="h-2 rounded-full transition-all cursor-pointer ${active ? "w-5 bg-green-600" : "w-2 bg-slate-300 hover:bg-slate-400"}"
-                    ></button>
-                  `;
-                }).join("")}
-              </div>
-            </div>
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5">
             <div class="text-center text-xs font-bold tracking-wide text-slate-800">
-              SOFTWARE DEVELOPED BY : S WORLD
+             @2026 ALL RIGHTS RESERVED. SOFTWARE DEVELOPED BY : S WORLD - BALAGHAT, MOBILE: +91-8319601616.
             </div>
           </div>
         </footer>
@@ -1421,18 +1345,6 @@
     window.resetDefaults = () => { state.config = { ...DEFAULT_CONFIG }; state.menu = DEFAULT_MENU.map((x) => ({ ...x })); saveConfig(); saveMenu(); showToast("Reset to default menu & settings."); render(); };
     window.cycleOrderStatus = cycleOrderStatus;
     window.clearOrderLog = () => { state.orders = []; saveOrders(); render(); };
-    window.setAdSlide = (idx) => {
-      adSlideIndex = idx % AD_SLIDES.length;
-      syncAdSlideUI();
-    };
-    window.prevAdSlide = () => {
-      adSlideIndex = (adSlideIndex - 1 + AD_SLIDES.length) % AD_SLIDES.length;
-      syncAdSlideUI();
-    };
-    window.nextAdSlide = () => {
-      adSlideIndex = (adSlideIndex + 1) % AD_SLIDES.length;
-      syncAdSlideUI();
-    };
 
     render();
     loadLiveMenuFromRepo();
