@@ -52,6 +52,18 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
 
+    /* Flipkart / PhonePe style sleek banner deck */
+    .fintech-ad-shell {
+      box-shadow: 0 10px 26px -12px rgba(15, 23, 42, 0.16), 0 2px 6px -1px rgba(15, 23, 42, 0.06);
+    }
+
+    .fintech-ad-pill {
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -73,7 +85,7 @@
       locality: "Balaghat Locality (~1 km)",
       prepTime: "20–25 mins",
       fssai: "21426270001852",
-      whatsappNumber: "919424968208",
+      whatsappNumber: "919516130228",
       isOpen: true,
       deliveryEnabled: true,
       pickupEnabled: true,
@@ -249,6 +261,7 @@
       liveMenuSource: "default", // "github-live" | "local" | "default"
       cart: {},
       activeCategory: "All",
+      collapsedCategories: {},
       searchQuery: "",
       satvikOnly: false,
       orderType: "delivery",
@@ -257,7 +270,7 @@
       promoApplied: false,
       customer: { name: "", phone: "", address: "", note: "" },
       mobileCartOpen: false,
-      showPreviewBox: true,
+      showPreviewBox: false,
       lastOrder: null,
       toast: null,
       loginModalOpen: false,
@@ -274,7 +287,6 @@
     function saveOrders() { localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(state.orders)); }
     function saveGhSync() { localStorage.setItem(STORAGE_KEYS.ghSync, JSON.stringify(state.ghSync)); }
 
-    // Fetch live ./menu.json from GitHub Pages so customer devices see published owner updates
     async function loadLiveMenuFromRepo() {
       try {
         const res = await fetch(`./menu.json?t=${Date.now()}`, { cache: "no-store" });
@@ -497,7 +509,7 @@
     }
 
     function getWhatsAppUrl(orderId, summary) {
-      const cleanPhone = String(state.config.whatsappNumber || "919424968208").replace(/\D/g, "");
+      const cleanPhone = String(state.config.whatsappNumber || "919516130228").replace(/\D/g, "");
       return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(buildWhatsAppMessage(orderId, summary))}`;
     }
 
@@ -549,9 +561,14 @@
       });
       saveOrders();
       state.lastOrder = { orderId, total: summary.total, waUrl, messageText };
-      window.open(waUrl, "_blank", "noopener,noreferrer");
-      showToast(`Order ${orderId} ready on WhatsApp!`);
+      state.mobileCartOpen = false;
       render();
+
+      const opened = window.open(waUrl, "_blank", "noopener,noreferrer");
+      if (!opened || opened.closed) {
+        window.location.href = waUrl;
+      }
+      showToast(`Order ${orderId} ready on WhatsApp!`);
     }
 
     async function handleOwnerLoginSubmit(e) {
@@ -730,17 +747,33 @@
         </div>`;
       }
 
-      return Object.entries(grouped).map(([category, items]) => `
-        <div class="space-y-2.5">
-          <div class="flex items-center justify-between px-1">
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">${escapeHtml(category)}</h2>
-            <span class="text-xs font-semibold text-slate-500">${items.length} ${items.length === 1 ? "item" : "items"}</span>
+      return Object.entries(grouped).map(([category, items]) => {
+        const isCollapsed = Boolean(state.collapsedCategories[category]);
+        return `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2 px-1">
+              <div class="flex items-center gap-2 min-w-0">
+                <h2 class="text-base sm:text-lg font-bold text-slate-900 truncate">${escapeHtml(category)}</h2>
+                <span class="text-xs font-semibold text-slate-500 shrink-0">(${items.length} ${items.length === 1 ? "item" : "items"})</span>
+              </div>
+              <button
+                type="button"
+                onclick="toggleCategoryCollapse('${escapeJs(category)}')"
+                class="px-3 py-1 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-lime-50 hover:border-lime-300 text-slate-700 hover:text-green-900 transition cursor-pointer shrink-0"
+              >
+                ${isCollapsed ? "Show" : "Collapse"}
+              </button>
+            </div>
+            ${
+              isCollapsed
+                ? ""
+                : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    ${items.map((item) => renderMenuItemCard(item)).join("")}
+                  </div>`
+            }
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${items.map((item) => renderMenuItemCard(item)).join("")}
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     function renderFiltersAndMenu() {
@@ -824,7 +857,7 @@
       `;
     }
 
-    function renderCartBody(summary) {
+    function renderCartBody(summary, formId) {
       const cfg = state.config;
       const previewOrderId = state.lastOrder ? state.lastOrder.orderId : "SVK-XXXX";
       const previewMsg = buildWhatsAppMessage(previewOrderId, summary);
@@ -904,7 +937,7 @@
               : ""
           }
 
-          <form id="waOrderForm" onsubmit="submitWhatsAppOrder(event)" class="space-y-2.5">
+          <form id="${formId}" onsubmit="submitWhatsAppOrder(event)" class="space-y-2.5">
             <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Customer Details</label>
             <input type="text" required value="${escapeAttr(state.customer.name)}" oninput="onCustomerField('name', this.value)" placeholder="Your Name *" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-600" />
             <input type="tel" required value="${escapeAttr(state.customer.phone)}" oninput="onCustomerField('phone', this.value)" placeholder="Mobile Number (10 digits) *" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-600" />
@@ -948,9 +981,9 @@
             </div>
             <span class="text-xs text-lime-100">${summary.effectiveOrderType === "delivery" ? "Delivery" : "Pickup"}</span>
           </div>
-          ${renderCartBody(summary)}
+          ${renderCartBody(summary, "waOrderFormDesktop")}
           <div class="p-3.5 bg-white border-t border-slate-200 shrink-0">
-            <button type="submit" form="waOrderForm" ${summary.cartItems.length === 0 || !state.config.isOpen ? "disabled" : ""} class="w-full py-3 px-4 rounded-xl text-sm font-extrabold parrot-btn disabled:opacity-45 text-white transition cursor-pointer">
+            <button type="submit" form="waOrderFormDesktop" ${summary.cartItems.length === 0 || !state.config.isOpen ? "disabled" : ""} class="w-full py-3 px-4 rounded-xl text-sm font-extrabold parrot-btn disabled:opacity-45 text-white transition cursor-pointer">
               ${!state.config.isOpen ? "Restaurant Closed" : summary.cartItems.length === 0 ? "Add Items to Order on WhatsApp" : `Send Order on WhatsApp • ${formatINR(summary.total)}`}
             </button>
           </div>
@@ -974,9 +1007,9 @@
                     <span class="font-bold text-sm">Your Order Cart (${summary.itemCount})</span>
                     <button type="button" onclick="setMobileCartOpen(false)" class="px-2.5 py-1 rounded-xl parrot-glass-pill text-xs font-bold cursor-pointer">Close</button>
                   </div>
-                  ${renderCartBody(summary)}
+                  ${renderCartBody(summary, "waOrderFormMobile")}
                   <div class="p-3.5 bg-white border-t border-slate-200 shrink-0">
-                    <button type="submit" form="waOrderForm" ${summary.cartItems.length === 0 || !state.config.isOpen ? "disabled" : ""} class="w-full py-3 px-4 rounded-xl text-sm font-extrabold parrot-btn disabled:opacity-45 text-white transition cursor-pointer">
+                    <button type="submit" form="waOrderFormMobile" ${summary.cartItems.length === 0 || !state.config.isOpen ? "disabled" : ""} class="w-full py-3 px-4 rounded-xl text-sm font-extrabold parrot-btn disabled:opacity-45 text-white transition cursor-pointer">
                       ${summary.cartItems.length === 0 ? "Add Items to Order" : `Send Order on WhatsApp • ${formatINR(summary.total)}`}
                     </button>
                   </div>
@@ -1222,6 +1255,18 @@
       `;
     }
 
+    function renderFooter() {
+      return `
+        <footer class="mt-8 bg-white border-t border-slate-200/80">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5">
+            <div class="text-center text-xs font-bold tracking-wide text-slate-800">
+             @2026 ALL RIGHTS RESERVED.<br>SOFTWARE DEVELOPED BY :<br>S WORLD - BALAGHAT, MOBILE: +91-8319601616.
+            </div>
+          </div>
+        </footer>
+      `;
+    }
+
     function render() {
       const summary = getBillSummary();
       document.getElementById("app").innerHTML = `
@@ -1234,6 +1279,7 @@
               ${renderDesktopCart(summary)}
             </div>
           </main>
+          ${renderFooter()}
           ${renderMobileBottomBarAndDrawer(summary)}
           ${renderOwnerModal()}
           ${state.toast ? `<div class="fixed bottom-20 lg:bottom-5 right-4 z-50 parrot-glass-header text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-xl">${escapeHtml(state.toast)}</div>` : ""}
@@ -1259,6 +1305,15 @@
     };
     window.toggleSatvikFilter = () => { state.satvikOnly = !state.satvikOnly; render(); };
     window.selectCategory = (c) => { state.activeCategory = c; render(); };
+    window.toggleCategoryCollapse = (cat) => {
+      state.collapsedCategories[cat] = !state.collapsedCategories[cat];
+      const menuContainer = document.getElementById("menuResultsContainer");
+      if (menuContainer) {
+        menuContainer.innerHTML = renderMenuSectionsOnly();
+        return;
+      }
+      render();
+    };
     window.resetFilters = () => { state.activeCategory = "All"; state.searchQuery = ""; state.satvikOnly = false; render(); };
     window.addToCart = addToCart;
     window.updateQty = updateQty;
